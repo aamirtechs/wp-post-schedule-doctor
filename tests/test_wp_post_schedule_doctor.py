@@ -1,12 +1,13 @@
 """Tests for wp-post-schedule-doctor."""
 
+import csv
 import io
 import json
 import os
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -473,6 +474,17 @@ class TestMain(unittest.TestCase):
         path = os.path.join(EXAMPLES, "clean.csv")
         code, _ = self.run_main([path, "--as-of", "not-a-date"])
         self.assertEqual(code, 2)
+
+    def test_oversized_csv_field_exits_2(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "export.csv")
+            with open(path, "w", encoding="utf-8", newline="") as handle:
+                handle.write(HEADER + row(title="x" * (csv.field_size_limit() + 1)))
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                self.assertEqual(wpsd.main([path]), 2)
+            self.assertIn("export.csv", errors.getvalue())
+            self.assertIn("CSV", errors.getvalue())
 
     def test_missing_file_exits_2(self):
         code, _ = self.run_main(["/tmp/no-such-file-wpsd.csv"])
