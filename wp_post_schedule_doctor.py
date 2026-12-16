@@ -524,6 +524,10 @@ def main(argv=None):
             return 2
     try:
         posts, findings = parse_csv(args.csv_file, as_of)
+    except csv.Error as exc:
+        print("error: %s is not a readable CSV file: %s"
+              % (args.csv_file, exc), file=sys.stderr)
+        return 2
     except ValueError as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
